@@ -45,6 +45,18 @@ called or not, emergency flagged, phrases included or never said, call ended). R
 after every prompt change. Text mode doesn't cover speech errors or noise, so also review real call
 transcripts and turn bad ones into cases.
 
+For the deployed agent, add a scenario to `retellScenarios` in `src/voice/scenarios.ts` and run
+`npm run evals:retell` (needs `RETELL_API_KEY` and a prior `npm run voice:deploy`). Each scenario is:
+
+- `name`: unique, kebab-case. It's the key the runner uses to update the same test case on Retell, so renaming one creates a new test.
+- `caller`: instructions for the simulated caller (persona, goal, behavior, any details they should give when asked).
+- `metrics`: one judge-checkable sentence each, about what the agent does or doesn't do. Specific and observable in a transcript.
+- `docs` (optional): what `search_docs` returns for this test (`{ found: true, passages: [...] }` or `{ found: false, instruction }`). Omitted means nothing found.
+
+Tools are mocked in `toolMocks()` in `src/voice/test-retell.ts`. When you add a tool to `agent.ts`, add a mock
+there too, or the simulated call will try to hit your real endpoint. Use `--dry-run` to check a new scenario
+before spending Retell credits, and `--only <name>` while iterating.
+
 ## Compliance basics
 
 Disclose AI and recording. Outbound AI calls need prior consent, an opt-out and calling-hour limits.
