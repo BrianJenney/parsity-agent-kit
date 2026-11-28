@@ -28,6 +28,7 @@
     "hitl:refunds": "tsx src/hitl/refund.ts",
     "evals": "tsx src/evals/run.ts --suite agent",
     "evals:voice": "tsx src/evals/run.ts --suite voice",
+    "evals:retell": "tsx src/voice/test-retell.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -44,6 +44,16 @@ Then put it on a phone with Retell by following `VOICE.md` (`voice:server`, a tu
 - `search_docs` returns raw passages and lets the voice model summarize. Would a pre-written short answer be faster to speak?
 - The agent can't book appointments. What would it take? (Retell has Cal.com tools. That's also a human-in-the-loop question: does the owner confirm?)
 
+## Test the deployed agent
+
+Once it's on Retell, run `npm run evals:retell -- --dry-run`, then `npm run evals:retell`. Retell simulates each
+caller in `src/voice/scenarios.ts` and a judge grades the transcript against plain-English metrics. Read one
+failure's explanation together and ask: was the prompt wrong, or was the metric?
+
+Ask them how this differs from `evals:voice`. (`evals:voice` checks facts code can check, like which tool was
+called. `evals:retell` judges things only a reader can, like "stayed calm with an angry caller." The tools are
+mocked there, so it tests the prompt, not retrieval.)
+
 ## Bonus: update Dave
 
 `src/voice/phonic/dave.ts` is a second agent on Phonic. Change something about him, run `npm run voice:phonic -- --dry-run` to see the diff against what's live, then deploy and call him. See the Dave section of `VOICE.md`.
@@ -52,7 +62,7 @@ Then put it on a phone with Retell by following `VOICE.md` (`voice:server`, a tu
 
 1. Write a voice eval case that fails today. (Ideas: a caller who switches to Spanish, a caller who gives the number in one breath, a caller who asks to talk to a human.)
 2. Fix the prompt in `src/voice/prompt.ts` until it passes, without breaking the other voice cases.
-3. Optional: put it on Retell and call it.
+3. Optional: put it on Retell, add the same caller to `src/voice/scenarios.ts` with two or three metrics, and run `npm run evals:retell -- --only <name>`.
 
 ## Done when
 

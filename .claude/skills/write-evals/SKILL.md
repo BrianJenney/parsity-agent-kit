@@ -42,6 +42,8 @@ npm run evals                      # + LLM judge
 npm run evals -- --judge jev       # + Jev judge
 npm run evals -- --only <case-id>
 npm run evals:voice
+npm run evals:retell -- --dry-run   # deployed voice agent: simulated callers + Retell's judge
+npm run evals:retell
 ```
 
 Exit code is 1 under `EVAL_PASS_RATE`, so it can gate CI. Run flaky cases 3-5 times and look at

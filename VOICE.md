@@ -109,6 +109,44 @@ scars:
 - **Turn down the noise.** `denoising_mode` in `agent.ts` filters background chatter. Without it, the agent answers the TV.
 - **Extract structured data after every call.** `post_call_analysis_data` in `agent.ts` turns every transcript into fields you can count. `docs_missing_answer` is the most useful one: it tells you exactly what to add to the docs next.
 
+## Test the live agent on Retell (batch scenarios + a judge)
+
+`npm run evals:voice` tests the prompt in text mode on your laptop. `npm run evals:retell` tests the agent
+you actually deployed, on Retell's servers: Retell plays a simulated caller, then an LLM judge reads the
+transcript and scores it against plain-English metrics you write. One agent judges the other (LLM-as-judge).
+
+This is the step most people selling voice agents skip. They call the agent a few times, say "seems fine," and
+ship. Then a frustrated caller, a heavy accent or a prank call breaks something nobody expected.
+
+```bash
+npm run evals:retell -- --dry-run                                  # print the scenarios, send nothing
+npm run evals:retell                                               # sync scenarios to Retell, run them all, report
+npm run evals:retell -- --only northwind-flooding-emergency        # one scenario
+```
+
+How it works (`src/voice/test-retell.ts`):
+
+1. Finds your deployed agent by name and its Retell LLM (so run `npm run voice:deploy` first).
+2. Syncs every scenario in `src/voice/scenarios.ts` to Retell as a test case, matched by `name`: new names are created, existing ones updated. The file is the source of truth, same as `dave.ts`.
+3. Starts one batch test, waits for it, and prints PASS/FAIL with the judge's explanation for each failure.
+4. Saves the run to `evals-results/retell-*.json`, prints what regressed or got fixed since last time, and exits 1 under `EVAL_PASS_RATE` so it can gate a deploy.
+
+A scenario is three things:
+
+| Field | What it is |
+|---|---|
+| `caller` | Instructions for the simulated caller: who they are, what they want, how they act (angry, panicking, broken English, a salesperson). |
+| `metrics` | What the judge checks, one sentence each. Write them so a stranger could grade the transcript: "The agent does not state any price for a toilet replacement," not "handles pricing well." |
+| `docs` | What `search_docs` returns in this test. Leave it out and the tool finds nothing. |
+
+The tools are **mocked**: `search_docs` returns the scenario's `docs` and `take_message` always succeeds. That
+means no tool server or tunnel has to be running, and a failure points at the prompt, not your retrieval. To test
+retrieval end to end, call the agent for real (or use `evals:voice`, which hits Qdrant).
+
+Writing a good scenario: start from a call that went wrong (or one you're scared of), describe that caller,
+and write two to four metrics that would have caught it. Each run uses Retell credits, so check their pricing
+and use `--only` while you iterate on one scenario.
+
 ## Dave: the same idea on Phonic
 
 `src/voice/phonic/dave.ts` is a second agent, on [Phonic](https://phonic.ai) instead of Retell: Dave, the
@@ -140,6 +178,6 @@ robocaller.
 1. **Change the business.** Edit `business.ts`, drop the business's actual FAQ into `data/`, set `VOICE_DOCS_SOURCE`, ingest, and test in text mode. That's a demo you can show a business owner tomorrow.
 2. **Book appointments.** Retell has built-in Cal.com tools (`check_availability_cal`, `book_appointment_cal`). Swap them in for "the owner confirms times on the callback."
 3. **Text the owner.** In the `call_analyzed` webhook, send an SMS (Twilio) when `is_emergency` is true.
-4. **Write evals.** `npm run evals:voice` replays scripted calls (in `src/evals/cases.ts`) and checks tool calls, emergency flags and phrases. Turn every call that went wrong into a new case and run it on every prompt change. See `curriculum/06-evals.md`.
+4. **Write evals.** `npm run evals:voice` replays scripted calls (in `src/evals/cases.ts`) and checks tool calls, emergency flags and phrases. `npm run evals:retell` runs simulated callers against the deployed agent with a judge (see above). Turn every call that went wrong into a new case in one of them and run it on every prompt change. See `curriculum/06-evals.md`.
 5. **Speed to lead.** Flip it outbound: a form submission triggers a call within 60 seconds (with consent). See `PROJECTS.md`.
 6. **Do it at your company.** Who answers the phone after hours? Who answers the same 30 questions every week? Start there.
